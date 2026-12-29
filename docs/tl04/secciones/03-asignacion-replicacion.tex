@@ -1,11 +1,40 @@
-% Responsable: R
-% Punto 3: asignación y replicación.
-
 \section{Asignación y replicación}
 \label{sec:asignacion-replicacion}
 
-% TODO (R):
-% - Configuraciones de nodos y ubicación de cada fragmento.
-% - Cantidad de réplicas y tipo de replicación (síncrona o asíncrona).
-% - Comportamiento ante la caída del nodo líder y recuperación.
-% - Validación con el diseño de fragmentación.
+Las tablas elegidas son \texttt{rtv\_turnos} y \texttt{rtv\_inspeccion}. Cada una
+se divide por fecha en un fragmento vigente y uno histórico, sobre PostgreSQL 17,
+el motor que ya usa el proyecto. El RTV funciona en un solo centro, por eso los
+nodos no son sucursales. Sirven para seguir atendiendo cuando falla un equipo. La
+tabla~\ref{tab:nodos} compara tres opciones.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Configuraciones de nodos comparadas para el RTV.}
+  \label{tab:nodos}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}
+                    >{\raggedright\arraybackslash}p{5.4cm}
+                    >{\raggedright\arraybackslash}p{5.6cm}@{}}
+    \toprule
+    Configuración & Si cae un nodo & Problema principal \\
+    \midrule
+    Un nodo en el centro &
+    Se detienen pagos e inspecciones. &
+    Si se daña el disco, se pierde lo registrado desde el último respaldo. \\
+    \addlinespace
+    Dos nodos en el centro &
+    Queda una copia, pero sin mayoría para elegir líder. &
+    Un corte de luz en el centro apaga las dos copias. \\
+    \addlinespace
+    Dos nodos en el centro y uno en el municipio &
+    Quedan dos de tres, que son mayoría. &
+    Hay que mantener un equipo más y el enlace con el municipio. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Se elige la tercera, con N1 y N2 en el centro y N3 en un servidor del municipio.
+La ubicación de N3 es una propuesta y falta confirmarla con la institución. Un
+nodo que pierde comunicación con los otros dos deja de registrar pagos e
+inspecciones. Es preferible una pausa en la atención a tener dos versiones del
+mismo pago, porque el PFC prioriza la consistencia.
