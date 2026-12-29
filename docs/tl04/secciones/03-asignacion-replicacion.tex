@@ -1,40 +1,43 @@
 \section{Asignación y replicación}
 \label{sec:asignacion-replicacion}
 
-Las tablas elegidas son \texttt{rtv\_turnos} y \texttt{rtv\_inspeccion}. Cada una
-se divide por fecha en un fragmento vigente y uno histórico, sobre PostgreSQL 17,
-el motor que ya usa el proyecto. El RTV funciona en un solo centro, por eso los
-nodos no son sucursales. Sirven para seguir atendiendo cuando falla un equipo. La
-tabla~\ref{tab:nodos} compara tres opciones.
+Las tablas \texttt{rtv\_turnos} y \texttt{rtv\_inspeccion} se dividen por fecha en
+un fragmento vigente y uno histórico, sobre PostgreSQL 17, el motor que ya usa el
+proyecto. El RTV funciona en un solo centro, por eso los nodos no son sucursales.
+Sirven para seguir atendiendo cuando falla un equipo.
+
+Se compararon tres opciones. Con un solo nodo en el centro, una caída detiene
+pagos e inspecciones, y si se daña el disco se pierde lo registrado desde el
+último respaldo. Con dos nodos en el centro queda una copia, pero sin mayoría para
+elegir líder, y un corte de luz apaga las dos. Con dos en el centro y uno en el
+municipio quedan dos de tres, que son mayoría, a cambio de mantener un equipo más
+y el enlace con el municipio.
+
+Se elige la tercera, con N1 y N2 en el centro y N3 en un servidor del municipio,
+ubicación propuesta que falta confirmar con la institución. Un nodo que pierde
+comunicación con los otros dos deja de registrar pagos e inspecciones. Es
+preferible esa pausa a tener dos versiones del mismo pago, porque el PFC prioriza
+la consistencia. La tabla~\ref{tab:asignacion} indica dónde se guarda cada
+fragmento y cuál es su líder, el nodo que recibe las escrituras.
 
 \begin{table}[htbp]
   \centering
   \small
-  \caption{Configuraciones de nodos comparadas para el RTV.}
-  \label{tab:nodos}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}
-                    >{\raggedright\arraybackslash}p{5.4cm}
-                    >{\raggedright\arraybackslash}p{5.6cm}@{}}
+  \caption{Asignación de fragmentos a los nodos.}
+  \label{tab:asignacion}
+  \begin{tabular}{@{}lcc@{}}
     \toprule
-    Configuración & Si cae un nodo & Problema principal \\
+    Fragmentos & Líder & Copias \\
     \midrule
-    Un nodo en el centro &
-    Se detienen pagos e inspecciones. &
-    Si se daña el disco, se pierde lo registrado desde el último respaldo. \\
-    \addlinespace
-    Dos nodos en el centro &
-    Queda una copia, pero sin mayoría para elegir líder. &
-    Un corte de luz en el centro apaga las dos copias. \\
-    \addlinespace
-    Dos nodos en el centro y uno en el municipio &
-    Quedan dos de tres, que son mayoría. &
-    Hay que mantener un equipo más y el enlace con el municipio. \\
+    Turnos e inspecciones vigentes ($T_{vig}$, $I_{vig}$)    & N1 & N2 y N3 \\
+    Turnos e inspecciones históricos ($T_{hist}$, $I_{hist}$) & N3 & N1 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Se elige la tercera, con N1 y N2 en el centro y N3 en un servidor del municipio.
-La ubicación de N3 es una propuesta y falta confirmarla con la institución. Un
-nodo que pierde comunicación con los otros dos deja de registrar pagos e
-inspecciones. Es preferible una pausa en la atención a tener dos versiones del
-mismo pago, porque el PFC prioriza la consistencia.
+Lo vigente tiene su líder en N1 porque los pagos y las inspecciones se registran
+en el centro. Lo histórico recibe pocas escrituras y tiene su líder en N3 para no
+cargar al servidor que atiende el día a día. N1 guarda una copia para consultar
+revisiones anteriores sin salir del centro. Un año pasa al histórico el 1 de
+febrero siguiente. Si pasara el 1 de enero, un turno de diciembre pagado en enero
+se tendría que actualizar en N3 y no en el centro.
