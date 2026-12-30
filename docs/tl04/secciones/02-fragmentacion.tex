@@ -4,8 +4,38 @@
 \section{Fragmentación}
 \label{sec:fragmentacion}
 
-% TODO (G):
-% - Estructura de las dos tablas y tipo de fragmentación por tabla.
-% - Predicados o columnas de cada fragmento.
-% - Completitud, reconstrucción y disyunción.
-% - Validación con las operaciones frecuentes.
+En pgAdmin revisé la base \texttt{rtv}. La tabla \texttt{rtv\_turnos}
+se identifica por \texttt{turno\_id}. La tabla \texttt{rtv\_inspeccion}
+se identifica por \texttt{inspeccion\_id} y su clave foránea
+\texttt{turno\_id} puede ser nula.
+
+\textbf{Propuesta.} Se usa fragmentación horizontal por fecha en ambas
+tablas. La fecha de referencia $f$ es la fecha programada para el turno
+y \texttt{fecha\_inspeccion} para la inspección. El corte $C$ es el 1 de
+enero del año vigente y se actualiza el 1 de febrero. Hasta entonces se
+mantiene el corte anterior para seguir atendiendo los turnos de diciembre.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Tabla & Vigente & Histórico \\
+\midrule
+Turnos & $T_{vig}$: $f \ge C$ o fecha nula & $T_{hist}$: $f < C$ \\
+Inspecciones & $I_{vig}$: $f \ge C$ o fecha nula & $I_{hist}$: $f < C$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Completitud, reconstrucción y disyunción.} Toda fecha es anterior
+al corte, igual o posterior, o nula. Cada caso pertenece a un solo
+fragmento y todas las columnas se conservan. Cada tabla se reconstruye
+con \texttt{UNION ALL} de sus dos fragmentos.\footnote{M. T. Özsu y
+P. Valduriez, \textit{Principles of Distributed Database Systems},
+4.ª ed., Springer, 2020. DOI 10.1007/978-3-030-26253-2.}
+
+\textbf{Validación preliminar.} Las consultas por fecha y las altas se
+dirigen al fragmento correspondiente. Una búsqueda solo por ID puede
+requerir ambos fragmentos. Un turno y su inspección pueden quedar en
+fragmentos distintos si sus fechas caen a lados opuestos del corte. Falta
+contrastar el diseño con las operaciones y frecuencias del punto 1.
