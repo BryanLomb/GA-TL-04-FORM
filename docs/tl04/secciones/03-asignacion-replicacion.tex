@@ -5,14 +5,16 @@ El RTV tiene un solo centro y los nodos sirven para seguir atendiendo cuando fal
 un equipo. Se compararon tres opciones con PostgreSQL 17, el motor del proyecto.
 Con un nodo en el centro, una caída detiene pagos e inspecciones, y si se daña el
 disco se pierde lo registrado desde el último respaldo. Con dos queda una copia,
-pero sin mayoría para elegir líder, y un corte de luz apaga ambas. Con dos en el
+pero sin mayoría para elegir líder~\cite{ongaro2014raft}, y un corte de luz apaga
+ambas. Con dos en el
 centro y uno en el municipio quedan dos de tres, que son mayoría, aunque hay que
 mantener otro equipo y el enlace.
 
 Se elige la tercera. N1 y N2 van en el centro y N3 en un servidor del municipio,
 lugar que falta confirmar con la institución. Si un nodo pierde comunicación con
 los otros dos, deja de registrar pagos e inspecciones. Es mejor esa pausa que tener
-dos versiones del mismo pago, porque el PFC prioriza la consistencia. En la
+dos versiones del mismo pago, porque el PFC prioriza la
+consistencia~\cite{garcia2026rtv}. En la
 tabla~\ref{tab:asignacion}, el líder es el nodo que recibe las escrituras.
 
 \begin{table}[htbp]
@@ -34,16 +36,22 @@ Lo vigente se escribe en N1 porque los pagos y las inspecciones se registran en 
 centro. Lo histórico cambia poco y se deja en N3 para no cargar a N1. Cada grupo va
 en su propia instancia, porque PostgreSQL replica la instancia completa.
 
-\textbf{Tipo de replicación.} N1 confirma un registro cuando N2 también lo guardó.
+\textbf{Tipo de replicación.} N1 confirma un registro cuando N2 también lo
+guardó~\cite[cap.~6]{ozsu2020principles}.
 La espera es corta, porque están en la misma red y se estiman 834 escrituras al día
 (tabla~\ref{tab:operaciones}), menos de dos por minuto. N3 recibe los cambios
 después y Caja no depende del enlace con el municipio. Si cae N2, N1 espera a N3.
 Tarda más, pero cada registro sigue quedando en dos nodos.
 
 \textbf{Caída del líder.} Si cae N1, N2 pasa a ser líder porque tiene todo lo
-confirmado y forma mayoría con N3. PostgreSQL no hace ese cambio solo, por eso se
-propone Patroni, un programa que detecta la caída y activa a N2. Mientras tanto no
+confirmado y forma mayoría con N3. PostgreSQL no hace ese cambio
+solo~\cite[sec.~26.3]{postgresql17ha}, por eso se propone Patroni, un programa que detecta la caída y activa a N2. Mientras tanto no
 se registran pagos ni inspecciones. Al volver, N1 entra como réplica y copia de N2
 lo que le falta, así no hay dos líderes. Si cae N3, el histórico se consulta en N1
 y sus cambios esperan. Si se apaga el centro, N3 conserva lo que recibió, pero no
 acepta escrituras.
+
+\textbf{Validación.} N1 tiene el vigente como líder y el histórico como réplica. Por
+eso las búsquedas por ID (Q-T1, Q-T3 y Q-I1) y el certificado (Q-I3), que a veces
+necesitan los dos fragmentos, se resuelven en el centro. Solo los cambios en una
+fila histórica van a N3, y N1 puede tardar en mostrarlos.

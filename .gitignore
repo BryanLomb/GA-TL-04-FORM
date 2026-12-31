@@ -1,0 +1,12 @@
+# Auxiliares de LaTeX (el PDF compilado sí se versiona)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
