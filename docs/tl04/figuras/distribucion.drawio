@@ -1,11 +1,40 @@
 <mxfile host="app.diagrams.net" type="device">
   <diagram id="distribucion-tl04" name="Distribución">
-    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
+    <mxGraphModel grid="1" page="1" pageWidth="760" pageHeight="234">
       <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="titulo" value="Distribución de fragmentos y réplicas (pendiente — L)" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="280" y="30" width="540" height="40" as="geometry" />
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="centro" value="Centro RTV" style="rounded=1;verticalAlign=top;spacingTop=6;fillColor=#f0f5fa;strokeColor=#64748b;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="4" y="4" width="354" height="222" as="geometry"/>
+        </mxCell>
+        <mxCell id="municipio" value="Municipio (propuesto)" style="rounded=1;verticalAlign=top;spacingTop=6;fillColor=#f0f5fa;strokeColor=#64748b;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="550" y="4" width="206" height="222" as="geometry"/>
+        </mxCell>
+        <mxCell id="n1v" value="N1 · Líder vigente&#xa;T vig / I vig" style="rounded=1;whiteSpace=wrap;fillColor=#dbeafe;strokeColor=#2563eb;" vertex="1" parent="1">
+          <mxGeometry x="182" y="40" width="160" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n1h" value="N1 · Réplica histórica&#xa;T hist / I hist" style="rounded=1;whiteSpace=wrap;fillColor=#fef3c7;strokeColor=#a16207;" vertex="1" parent="1">
+          <mxGeometry x="182" y="148" width="160" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n2" value="N2 · Réplica vigente&#xa;T vig / I vig" style="rounded=1;whiteSpace=wrap;fillColor=#dbeafe;strokeColor=#2563eb;" vertex="1" parent="1">
+          <mxGeometry x="18" y="148" width="150" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n3v" value="N3 · Réplica vigente&#xa;T vig / I vig" style="rounded=1;whiteSpace=wrap;fillColor=#dbeafe;strokeColor=#2563eb;" vertex="1" parent="1">
+          <mxGeometry x="566" y="40" width="174" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n3h" value="N3 · Líder histórico&#xa;T hist / I hist" style="rounded=1;whiteSpace=wrap;fillColor=#fef3c7;strokeColor=#a16207;" vertex="1" parent="1">
+          <mxGeometry x="566" y="148" width="174" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="v-sync" value="Síncrona" style="endArrow=block;strokeWidth=2;exitX=0;exitY=0.5;entryX=0.5;entryY=0;labelBackgroundColor=#f0f5fa;" edge="1" parent="1" source="n1v" target="n2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="93" y="70"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v-async" value="Asíncrona" style="dashed=1;endArrow=block;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n1v" target="n3v">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="h-async" value="Asíncrona" style="dashed=1;endArrow=block;strokeWidth=2;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="n3h" target="n1h">
+          <mxGeometry relative="1" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>

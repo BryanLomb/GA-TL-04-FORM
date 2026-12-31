@@ -4,8 +4,31 @@
 \section{Análisis CAP y PACELC}
 \label{sec:cap-pacelc}
 
-% TODO (L):
-% - Necesidades de consistencia y disponibilidad del negocio.
-% - Prioridades ante partición de red (CAP) y en condiciones normales (PACELC).
-% - Justificación para ambas tablas.
-% - Tabla comparativa CAP y PACELC.
+CAP plantea la elección entre consistencia y disponibilidad durante una
+partición de red~\cite{gilbert2002cap}. PACELC añade la elección entre
+latencia y consistencia cuando la red funciona normalmente~\cite{abadi2012pacelc}.
+En el RTV la prioridad depende de la operación:
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.21\linewidth}p{0.36\linewidth}p{0.36\linewidth}@{}}
+  \toprule
+  Operación & Con partición (CAP) & Sin partición (PACELC) \\
+  \midrule
+  Turnos: pagos &
+  Consistencia: solo se confirma el pago con líder autorizado y réplica síncrona. &
+  Se espera la confirmación de la réplica antes de mostrar el pago como registrado. \\
+  Inspecciones: pruebas y certificado &
+  Consistencia: sin réplica síncrona no se confirman pruebas vigentes; si faltan datos verificables, se pospone el certificado. &
+  Se espera la réplica al registrar pruebas y se consultan los fragmentos necesarios para emitir el certificado. \\
+  Historial de ambas tablas &
+  Disponibilidad de lectura: N1 puede mostrar su copia histórica si se tolera el retraso. &
+  Menor latencia: se usa la copia local para consultas informativas. \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Si se corta el enlace municipal, N1 y N2 pueden seguir confirmando
+escrituras vigentes mientras permanezcan comunicados. Los cambios del
+histórico esperan a N3. La copia histórica asíncrona no basta para emitir
+un certificado cuando no se puede verificar que contiene todas las pruebas.
