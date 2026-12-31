@@ -4,8 +4,48 @@
 \section{Consultas y escrituras frecuentes}
 \label{sec:consultas-escrituras}
 
-% TODO (M):
-% - Dos tablas principales del proyecto.
-% - Tres consultas frecuentes y dos escrituras frecuentes por tabla.
-% - Frecuencia estimada, nodos o regiones de origen y justificación.
-% - Compatibilidad con la fragmentación propuesta.
+Las dos tablas principales son \texttt{rtv\_turnos} (entidad \textit{Turnos}), que concentra la solicitud del servicio y el cobro, y \texttt{rtv\_inspeccion} (entidad \textit{Inspeccion}), que registra cada prueba del vehículo. Se eligen porque articulan el recorrido completo de una atención: un turno pagado habilita la inspección y las inspecciones alimentan el certificado.
+
+\subsection*{Supuestos de carga y origen}
+Para el único centro RTV se supone una jornada de ocho horas con 120 turnos nuevos, de los cuales 100 son de RTV. Se estiman tres pruebas por atención RTV (visual, mecatrónica y gases), para un total de 300 inspecciones diarias. Administración, Caja, Recepción e Inspección son puestos del mismo centro; los nodos de base de datos no representan sucursales. La Tabla~\ref{tab:operaciones} presenta estimaciones para todo el centro, sin mediciones operativas.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{Consultas y escrituras frecuentes por tabla (estimación diaria del centro).}
+  \label{tab:operaciones}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.2cm} >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{4.2cm}@{}}
+    \toprule
+    Código & Operación & Frecuencia & Origen & Justificación \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textbf{\texttt{rtv\_turnos}}} \\
+    Q-T1 & Consultar tarifa del turno \newline \texttt{\scriptsize GET /api/turnos/\{id\}/tarifa} & 1,2/turno \newline (144/día) & Administración, Caja & Se consulta sobre turnos ya creados, principalmente antes del cobro y en algunas reconsultas. \\
+    Q-T2 & Consultar cola de turnos pagados \newline \texttt{\scriptsize GET /api/turnos/pagados} & 240/día & Recepción & Refresco de la cola cada 2 min durante 8 h; varía según filtros de servicio y línea. \\
+    Q-T3 & Consultar detalle del turno \newline \texttt{\scriptsize GET /api/turnos/\{id\}} & 3/turno \newline (360/día) & Administración, Caja, Recepción & Seguimiento del turno en cada etapa e historial. \\
+    W-T1 & Crear turno \newline \texttt{\scriptsize POST /api/turnos} & 1/turno \newline (120/día) & Administración & Un alta por atención nueva. \\
+    W-T2 & Registrar pago \newline \texttt{\scriptsize PATCH /api/turnos/\{id\}/pago} & 0,95/turno \newline (114/día) & Caja & Un pago por turno cobrado; se estima 95\,\% de turnos pagados. \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textbf{\texttt{rtv\_inspeccion}}} \\
+    Q-I1 & Consultar detalle de inspección \newline \texttt{\scriptsize GET /api/inspecciones/\{id\}} & 1,5/inspección \newline (450/día) & Inspector & Consulta tras registrar y al revisar el resultado de cada prueba. \\
+    Q-I2 & Consultar métodos pendientes del turno \newline \texttt{\scriptsize GET /api/turnos/\{id\}/} \newline \texttt{\scriptsize metodos-inspeccion-pendientes} & 3/turno RTV \newline (300/día) & Recepción, inspector & Una revisión al recibir y dos durante la inspección, antes de iniciar y de cerrar. \\
+    Q-I3 & Consultar inspecciones por vehículo y fechas para el certificado \newline \texttt{\scriptsize GET /api/turnos/\{id\}/certificado} & 1,1/turno RTV \newline (110/día) & Recepción & Un certificado por turno RTV finalizado y alguna reconsulta; el servicio busca por vehículo e intervalo de fechas. \\
+    W-I1 & Registrar inspección \newline \texttt{\scriptsize POST /api/inspecciones} & 3/turno RTV \newline (300/día) & Inspector & Una por método (visual, mecatrónica y gases) en cada turno RTV. \\
+    W-I2 & Actualizar resultado de la inspección \newline \texttt{\scriptsize (estado, defectos y mediciones)} & 3/turno RTV \newline (300/día) & Inspector & La inspección se crea pendiente y luego se actualiza con el resultado; una por prueba. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection*{Recorrido de una atención de ejemplo}
+Administración crea el turno (W-T1); Caja consulta la tarifa (Q-T1) y registra el pago (W-T2); Recepción revisa la cola de pagados (Q-T2) y los métodos pendientes (Q-I2); el inspector consulta los pendientes (Q-I2), registra y actualiza las tres pruebas (W-I1 y W-I2) y revisa el detalle (Q-I1); finalmente Recepción consulta el detalle del turno (Q-T3) y emite el certificado (Q-I3).
+
+\subsection*{Justificación de las estimaciones}
+La carga se describe por tipo y frecuencia de operación, como en YCSB~\cite{cooper2010ycsb}. Las frecuencias se derivan de los eventos del escenario RTV; para la cola de Recepción (Q-T2), una consulta cada dos minutos durante ocho horas da 240 consultas diarias.
+
+\subsection*{Compatibilidad con la fragmentación propuesta}
+La carga permite evaluar qué accesos quedan en un solo fragmento y cuáles deben cruzarlos~\cite{curino2010schism}. Con la fragmentación horizontal por fecha~\cite[cap.~2]{ozsu2020principles} de la sección~\ref{sec:fragmentacion}:
+\begin{itemize}
+  \item Las altas (W-T1 y W-I1) se enrutan por fecha programada del turno o fecha de inspección, respectivamente; una fecha nula va al vigente. La cola (Q-T2) puede limitarse al vigente si el filtro operativo excluye las fechas históricas; el estado de pago por sí solo no basta.
+  \item La tarifa, el detalle y el pago del turno (Q-T1, Q-T3 y W-T2), así como el detalle y la actualización de una inspección (Q-I1 y W-I2), necesitan localizar la fila por ID. Sin un mecanismo que indique el fragmento, se consultan ambos para localizarla; la escritura se aplica solo donde reside la fila.
+  \item Los métodos pendientes (Q-I2) pueden requerir ambos fragmentos de inspección si las pruebas asociadas caen a ambos lados del corte. Para el certificado (Q-I3), se localiza primero el turno y después se buscan sus inspecciones por vehículo e intervalo de fechas; si el intervalo cruza el corte, se consultan ambos fragmentos.
+\end{itemize}
