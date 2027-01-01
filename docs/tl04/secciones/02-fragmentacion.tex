@@ -1,41 +1,34 @@
 % Responsable: G
-% Punto 2: fragmentación.
-
 \section{Fragmentación}
 \label{sec:fragmentacion}
 
-En pgAdmin revisé la base \texttt{rtv}. La tabla \texttt{rtv\_turnos}
-se identifica por \texttt{turno\_id}. La tabla \texttt{rtv\_inspeccion}
-se identifica por \texttt{inspeccion\_id} y su clave foránea
-\texttt{turno\_id} puede ser nula.
+Se fragmentan por filas \texttt{rtv\_turnos} (clave \texttt{turno\_id},
+fecha \texttt{fecha\_inicio}) y \texttt{rtv\_inspeccion} (clave
+\texttt{inspeccion\_id}, fecha \texttt{fecha\_inspeccion}). El corte $C$
+es el 1 de enero del nuevo año y se aplica el 1 de febrero para mantener
+vigentes los turnos de diciembre durante enero. En ambas tablas, una fecha
+anterior a $C$ va al histórico. Una fecha igual o posterior a $C$, o nula,
+va al vigente.
 
-\textbf{Propuesta.} Se usa fragmentación horizontal por fecha en ambas
-tablas. La fecha de referencia $f$ es la fecha programada para el turno
-y \texttt{fecha\_inspeccion} para la inspección. El corte $C$ es el 1 de
-enero del año vigente y se actualiza el 1 de febrero. Hasta entonces se
-mantiene el corte anterior para seguir atendiendo los turnos de diciembre.
+Los predicados cubren todas las filas y son excluyentes. Cada fragmento
+conserva todas las columnas, por lo que cada tabla se reconstruye con
+\texttt{UNION ALL} de sus dos fragmentos~\cite[cap.~2]{ozsu2020principles}.
 
-\begin{center}
-\small
-\begin{tabular}{@{}lll@{}}
-\toprule
-Tabla & Vigente & Histórico \\
-\midrule
-Turnos & $T_{vig}$: $f \ge C$ o fecha nula & $T_{hist}$: $f < C$ \\
-Inspecciones & $I_{vig}$: $f \ge C$ o fecha nula & $I_{hist}$: $f < C$ \\
-\bottomrule
-\end{tabular}
-\end{center}
+\textbf{Última inspección (Q-I1).} Si la búsqueda solo tiene
+\texttt{vehiculo\_id}, se filtra por ese vehículo en el vigente y en el
+histórico. De cada fragmento se toma la fila con mayor
+\texttt{inspeccion\_id}. Se devuelve la de mayor ID entre las dos, o la
+única encontrada. Si ambos fragmentos están vacíos, no hay resultado.
 
-\textbf{Completitud, reconstrucción y disyunción.} Toda fecha es anterior
-al corte, igual o posterior, o nula. Cada caso pertenece a un solo
-fragmento y todas las columnas se conservan. Cada tabla se reconstruye
-con \texttt{UNION ALL} de sus dos fragmentos.\footnote{M. T. Özsu y
-P. Valduriez, \textit{Principles of Distributed Database Systems},
-4.ª ed., Springer, 2020. DOI 10.1007/978-3-030-26253-2.}
+\textbf{Métodos pendientes (Q-I2).} Cada fila de
+\texttt{rtv\_detalle\_inspeccion} se guarda con su inspección y se mueve
+con ella al histórico mediante su vínculo por \texttt{inspeccion\_id}.
+En cada fragmento se unen las inspecciones y sus detalles activos para
+el turno y el vehículo. Se reúnen los métodos realizados en ambos
+fragmentos y se comparan con los requeridos para obtener los pendientes.
 
-\textbf{Validación preliminar.} Las consultas por fecha y las altas se
-dirigen al fragmento correspondiente. Una búsqueda solo por ID puede
-requerir ambos fragmentos. Un turno y su inspección pueden quedar en
-fragmentos distintos si sus fechas caen a lados opuestos del corte. Falta
-contrastar el diseño con las operaciones y frecuencias del punto 1.
+Q-I3 consulta los fragmentos que intersectan el intervalo de fechas.
+Las altas (W-T1 y W-I1) se dirigen por fecha. Q-T1, Q-T3, W-T2 y W-I2
+pueden consultar ambos fragmentos para localizar la fila por ID. Las
+escrituras se aplican donde reside la fila. Q-T2 se limita al vigente
+si el filtro de la cola excluye las fechas históricas.
