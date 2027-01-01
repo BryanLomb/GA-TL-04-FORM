@@ -15,9 +15,12 @@ En el RTV la prioridad depende de la operación:
   \toprule
   Operación & Con partición (CAP) & Sin partición (PACELC) \\
   \midrule
-  Turnos: pagos &
+  Turnos: pagos vigentes &
   Consistencia: solo se confirma el pago con líder autorizado y réplica síncrona. &
   Se espera la confirmación de la réplica antes de mostrar el pago como registrado. \\
+  Turnos: pagos históricos &
+  Si Caja no puede escribir en N3, el cobro queda pendiente; N1 solo sirve para consulta. &
+  N3 confirma el pago al registrarlo; N1 lo recibe de forma asíncrona. \\
   Inspecciones: pruebas y certificado &
   Consistencia: sin réplica síncrona no se confirman pruebas vigentes; si faltan datos verificables, se pospone el certificado. &
   Se espera la réplica al registrar pruebas y se consultan los fragmentos necesarios para emitir el certificado. \\
